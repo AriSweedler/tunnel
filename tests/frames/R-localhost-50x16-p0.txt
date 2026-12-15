@@ -1,0 +1,16 @@
+╔════════════════════════════════════════════════╗
+║ ╭────────────────────────────────────────────╮ ║
+║ │ co2:3000 ──▶ ozone:8080                    │ ║
+║/│                                            │ ║
+║/│ # run on ozone: opens this tunnel without… │ ║
+║/│ ssh -N -o ExitOnForwardFailure=yes \       │|║
+║ │   -o ServerAliveInterval=30 \              │|║
+║ │   -R 127.0.0.1:3000:localhost:8080 \       │|║
+║ │   ari@co2                                  │ ║
+║ ╰────────────────────────────────────────────╯ ║
+║                                                ║
+║              ozone · this machine              ║
+║       ╭────────────────────────────────╮       ║
+║       │        [localhost:8080]        │       ║
+║|      ╰────────────────╪───────────────╯      /║
+ click: copy the command · q or Ctrl-C ends the pr

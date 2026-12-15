@@ -1,0 +1,9 @@
+[package]
+name = "tunnel"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "An ssh -L/-R tunnel drawn as a turning portal: the command, the machines it joins, and a key"
+
+[dependencies]
+libc = "0.2"

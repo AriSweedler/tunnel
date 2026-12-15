@@ -1,0 +1,157 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+
+readonly ROOT="${${0:A}:h:h}"
+# What the public repo must never contain, kept in the local tier so the detector
+# itself cannot leak. Absent on a machine without that tier: the greps are no-ops.
+readonly DENYLIST="${XDG_DATA_HOME:-${HOME}/.local/share}/tunnel/denylist.txt"
+readonly TARGET="${XDG_CACHE_HOME:-${HOME}/.cache}/tunnel/target"
+readonly c_red=$'\e[31m' c_green=$'\e[32m' c_rst=$'\e[0m'
+log::info() { print -u2 -- "[INFO] $*"; }
+log::ok()   { print -u2 -- "${c_green}[OK]${c_rst} $*"; }
+log::err()  { print -u2 -- "${c_red}[ERROR]${c_rst} $*"; }
+
+usage() {
+  cat <<'USAGE'
+usage: tunnel-dev <build|test [--update]|check>
+  build   release build into $XDG_CACHE_HOME/tunnel/target, with cargo from PATH or, without
+          one, from nixpkgs for the length of the build; clippy's warnings fail it
+  test    cargo test: the renderer's unit tests, then every golden frame under tests/frames
+          against `tunnel paint`, then the exit codes of bad arguments; --update rewrites the
+          golden frames from the current build (read the diff)
+  check   build, test, the dry run, the subprocess grep, the leak grep of tracked files and the
+          commit identity; ends in one [OK] line
+USAGE
+}
+
+# cargo from PATH, else the one nixpkgs has, fetched for this run and installed nowhere.
+# rustc links through `cc`: a machine with no C toolchain of its own borrows gcc too.
+cargo_run() {
+  if command -v cargo >/dev/null; then
+    cargo "$@"
+  elif command -v nix >/dev/null; then
+    local -a toolchain=(nixpkgs#cargo nixpkgs#rustc nixpkgs#clippy)
+    command -v cc >/dev/null || toolchain+=(nixpkgs#gcc)
+    nix shell "${toolchain[@]}" --command cargo "$@"
+  else
+    log::err "no cargo on PATH and no nix to fetch one"
+    return 1
+  fi
+}
+
+build() {
+  log::info "cargo clippy, cargo build --release | target='${TARGET}'"
+  cargo_run clippy --quiet --release --all-targets --manifest-path "${ROOT}/Cargo.toml" --target-dir "${TARGET}" -- -D warnings
+  cargo_run build --quiet --release --locked --manifest-path "${ROOT}/Cargo.toml" --target-dir "${TARGET}"
+}
+
+denylist_args() {
+  local -a lines
+  lines=("${(@f)$(grep -vE '^#|^$' "${DENYLIST}")}")
+  local line
+  for line in "${lines[@]}"; do
+    [[ -n "${line}" ]] && print -r -- "-e" && print -r -- "${line}"
+  done
+}
+
+check_leaks() {
+  if [[ ! -r "${DENYLIST}" ]]; then
+    log::info "leak grep skipped: no denylist | path='${DENYLIST}'"
+    return 0
+  fi
+  local -a args
+  args=("${(@f)$(denylist_args)}")
+  (( ${#args} > 0 )) || return 0
+  local hits
+  hits="$(git -C "${ROOT}" ls-files -z | (cd "${ROOT}" && xargs -0 grep -nEI "${args[@]}" -- 2>/dev/null) || true)"
+  if [[ -n "${hits}" ]]; then
+    log::err "denylisted identifiers in tracked files | denylist='${DENYLIST}'"
+    print -u2 -r -- "${hits}"
+    return 1
+  fi
+  log::info "leak grep clean"
+}
+
+check_identity() {
+  local email
+  email="$(git -C "${ROOT}" config user.email || true)"
+  [[ -r "${DENYLIST}" ]] || { log::info "identity check skipped: no denylist | user.email='${email}'"; return 0; }
+  local -a args
+  args=("${(@f)$(denylist_args)}")
+  (( ${#args} > 0 )) || return 0
+  if print -r -- "${email}" | grep -qE "${args[@]}"; then
+    log::err "commit identity matches the denylist | user.email='${email}' fix='git -C ${ROOT} config user.email <personal address>'"
+    return 1
+  fi
+  log::info "commit identity ok"
+}
+
+# Only clipboard.rs (and, from stage 2, ssh.rs) may start a process.
+check_subprocesses() {
+  local hits
+  hits="$(grep -rln 'process::Command\|Command::new' "${ROOT}/src" | grep -vE '/src/(clipboard|ssh)\.rs$' || true)"
+  if [[ -n "${hits}" ]]; then
+    log::err "a process started outside clipboard.rs and ssh.rs | files='${hits//$'\n'/ }'"
+    return 1
+  fi
+  log::info "subprocesses only in clipboard.rs and ssh.rs"
+}
+
+# expect_exit <code> <what> <command...>: the command, its output dropped, must exit with <code>.
+expect_exit() {
+  local want="$1" what="$2" got=0
+  shift 2
+  "$@" >/dev/null 2>&1 </dev/null || got=$?
+  (( got == want )) && return 0
+  log::err "wrong exit code | case='${what}' want='${want}' got='${got}'"
+  return 1
+}
+
+run_tests() {
+  local update="${1:-}" failed=0
+  local -a tunnel_args=(--mode L --local-port 8080 --remote-port 3000 --host-name co2 --here ozone)
+  log::info "cargo test (unit tests and the golden frames under tests/frames)"
+  if [[ "${update}" == "--update" ]]; then
+    TUNNEL_UPDATE_FRAMES=1 cargo_run test --quiet --release --manifest-path "${ROOT}/Cargo.toml" --target-dir "${TARGET}" || failed=1
+    log::info "golden frames rewritten; read the diff | dir='${ROOT}/tests/frames'"
+  else
+    cargo_run test --quiet --release --manifest-path "${ROOT}/Cargo.toml" --target-dir "${TARGET}" || { log::err "cargo test failed"; failed=1; }
+  fi
+  expect_exit 2 "no mode" "${ROOT}/bin/tunnel" paint --local-port 1 --remote-port 2 --host-name h || failed=1
+  expect_exit 2 "a port of 0" "${ROOT}/bin/tunnel" paint --mode L --local-port 0 --remote-port 2 --host-name h || failed=1
+  expect_exit 2 "a port over 65535" "${ROOT}/bin/tunnel" paint --mode L --local-port 70000 --remote-port 2 --host-name h || failed=1
+  expect_exit 2 "an unknown flag" "${ROOT}/bin/tunnel" paint "${tunnel_args[@]}" --bogus || failed=1
+  expect_exit 2 "an unknown command" "${ROOT}/bin/tunnel" bogus "${tunnel_args[@]}" || failed=1
+  expect_exit 2 "preview off a terminal" "${ROOT}/bin/tunnel" preview "${tunnel_args[@]}" || failed=1
+  expect_exit 2 "open --execute before stage 2" "${ROOT}/bin/tunnel" open "${tunnel_args[@]}" --execute || failed=1
+  return "${failed}"
+}
+
+check_dry_run() {
+  local out
+  out="$("${ROOT}/bin/tunnel" open --mode L --local-port 8080 --remote-port 3000 --host-name co2 --here ozone --ssh-host user@example.invalid)"
+  if [[ "${out}" != *"# run on ozone"* || "${out}" != *"-L 127.0.0.1:8080:localhost:3000 user@example.invalid"* || "${out}" != *"dry_run=1"* ]]; then
+    log::err "open's dry run is wrong | out='${out}'"
+    return 1
+  fi
+  log::info "open's dry run prints the comment, the command and dry_run=1"
+}
+
+check() {
+  build
+  run_tests
+  check_dry_run
+  check_subprocesses
+  check_leaks
+  check_identity
+  log::ok "build, tests, golden frames, dry run, subprocess grep, leak grep and identity all passed"
+}
+
+case "${1:-}" in
+  build) build ;;
+  test) build; run_tests "${2:-}" && log::ok "tests passed" ;;
+  check) check ;;
+  -h|--help|help) usage ;;
+  "") usage >&2; exit 2 ;;
+  *) log::err "unknown command: $1"; usage >&2; exit 2 ;;
+esac

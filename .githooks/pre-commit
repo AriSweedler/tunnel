@@ -1,0 +1,7 @@
+#!/usr/bin/env zsh
+# pre-commit: the check suite (build, tests, golden frames, dry run, subprocess grep, leak grep, identity).
+# Wired by `git config core.hooksPath .githooks`; the new-machine `tunnel` step does it
+# on a fresh checkout.
+set -euo pipefail
+readonly ROOT="${${0:A}:h:h}"
+exec zsh "${ROOT}/bin/tunnel-dev" check

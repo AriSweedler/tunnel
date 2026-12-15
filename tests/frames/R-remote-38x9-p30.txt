@@ -1,0 +1,9 @@
+╭────────────────────────────────────╮
+│ co2:3000 ──▶ ozone:10.0.0.5:8080   │
+│                                    │
+│ # run on ozone: opens this tunnel… │
+│ ssh -N \                           │
+│   -o ExitOnForwardFailure=yes \    │
+│   -o ServerAliveInterval=30 -R \   │
+│   127.0.0.1:3000:10.0.0.5:8080 \   │
+│   ari@co2                          │
