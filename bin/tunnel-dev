@@ -22,7 +22,7 @@ usage: tunnel-dev <build|test [--update]|check|screenshots>
   screenshots
           rewrite docs/screenshots/*.svg from `tunnel paint --svg` (the tests fail while they are
           stale); read the diff
-  check   build, test, the dry run, the subprocess grep, the leak grep of tracked files and the
+  check   cargo fmt --check, build, test, the dry run, the subprocess grep, the leak grep of tracked files and the
           commit identity; ends in one [OK] line
 USAGE
 }
@@ -33,7 +33,7 @@ cargo_run() {
   if command -v cargo >/dev/null; then
     cargo "$@"
   elif command -v nix >/dev/null; then
-    local -a toolchain=(nixpkgs#cargo nixpkgs#rustc nixpkgs#clippy)
+    local -a toolchain=(nixpkgs#cargo nixpkgs#rustc nixpkgs#clippy nixpkgs#rustfmt)
     command -v cc >/dev/null || toolchain+=(nixpkgs#gcc)
     nix shell "${toolchain[@]}" --command cargo "$@"
   else
@@ -140,6 +140,8 @@ check_dry_run() {
 }
 
 check() {
+  log::info "cargo fmt --check"
+  cargo_run fmt --check --manifest-path "${ROOT}/Cargo.toml" || { log::err "cargo fmt --check failed | fix='cargo fmt'"; return 1; }
   build
   run_tests
   check_dry_run

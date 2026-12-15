@@ -20,9 +20,7 @@ pub const VORTEX_ASPECT: f64 = 2.0;
 pub const VORTEX_COLORS: [u8; 13] = [52, 52, 94, 94, 94, 130, 130, 136, 137, 173, 137, 130, 94];
 /// A stroke along the spin: 0°, 45°, 90°, 135°.
 pub const VORTEX_GLYPHS: [char; 4] = ['-', '\\', '|', '/'];
-// The prototype's pi, kept so the strokes land on the same cells.
-#[allow(clippy::approx_constant)]
-const PI: f64 = 3.14159265358979;
+use std::f64::consts::PI;
 
 /// Each cell's place along the spiral and its stroke, or None outside the band.
 pub struct Vortex {

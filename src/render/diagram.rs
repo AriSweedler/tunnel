@@ -1,9 +1,6 @@
 //! The chain of machines a connection crosses, side by side or stacked, the tunnel's pulse and
 //! the packet that rides the route, and the key under it all.
 
-// A box's column, label and machine are parallel lists indexed by its place in the chain.
-#![allow(clippy::needless_range_loop)]
-
 use super::cell::{fg, fit, strong, Cell, Lines, Row, Style, PLAIN};
 use super::info_box::info_box;
 use super::{CommandStyle, C_ANSWER, C_HERE, C_HOST, C_LISTEN, C_NOTE, C_PACKET, C_TUNNEL, C_YOU, FLOW, SPIN, SPINNER_SLOWDOWN};
@@ -214,9 +211,9 @@ impl Painter {
         self.info_box(t, look, width);
         self.endline();
 
-        for b in 0..n {
+        for (b, &c) in col.iter().enumerate() {
             let (title, color) = (self.machines[b].title.clone(), self.machines[b].color);
-            self.fill_to(col[b] + (inner + 2 - len(&title)) / 2);
+            self.fill_to(c + (inner + 2 - len(&title)) / 2);
             self.seg(strong(color), &title);
         }
         self.endline();
@@ -289,14 +286,14 @@ impl Painter {
         self.endline();
 
         let label = spinner(look.phase).to_string();
-        for b in 0..n {
+        for (b, &c) in col.iter().enumerate() {
             let color = fg(self.machines[b].color);
-            self.fill_to(col[b]);
+            self.fill_to(c);
             self.seg(color, "╰");
             self.rep(color, inner, '─');
             self.seg(color, "╯");
             if b + 1 < n && self.conns[b] == Conn::Tunnel {
-                self.fill_to(col[b] + inner + 2 + (GAP - 1) / 2);
+                self.fill_to(c + inner + 2 + (GAP - 1) / 2);
                 self.seg(strong(C_TUNNEL), &label);
             }
         }

@@ -142,6 +142,8 @@ mod tests {
 
     #[test]
     fn a_missing_program_is_a_spawn_failure() {
-        assert!(run_capture(&["/nonexistent/tunnel-test"], None).unwrap_err().reason.starts_with("spawn:"));
+        // a spawn error where the kernel refuses the exec; a failing child where a spawn helper runs it
+        let reason = run_capture(&["/nonexistent/tunnel-test"], None).unwrap_err().reason;
+        assert!(reason.starts_with("spawn:") || reason.starts_with("rc="), "{reason}");
     }
 }
