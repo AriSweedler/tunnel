@@ -48,9 +48,10 @@ line. A line still longer than the box's inside wraps as gum's does: at a space,
 than the inside cut where the inside ends.
 
 **Colored by the key** (new over the prototype; Ari asked for it): the listen port 27, the
-target:port 208, the host 82, `-L`/`-R` 201, the other flags, the `-o` values, the bind address
-and its colons and the ` \` 245; `ssh` plain. The key colors are bold, 245 is not.
-`--plain-command`, or `k` in a preview, shows it plain. A copy shows the command lines
+target:port 208, the host 82, `-L`/`-R` 201; `ssh`, the other flags, the `-o` values, the bind
+address and its colons white (15). The key colors are bold, white is not. The ` \` continuations
+are the only grey (245) in the command (Ari: "No grey in the command except for the newline
+backslashes"). `--plain-command`, or `k` in a preview, shows every word white. A copy shows the command lines
 inverted for 5 frames (the comment line is not inverted).
 
 ## Colors
@@ -66,7 +67,7 @@ background.
 | here (this machine) | 45 | its box, title and name |
 | host (remote host) | 82 | its box, title and name; the command's host |
 | where it comes out | 208 | the answering label, a target's box; the command's target:port |
-| notes | 245 | the comment, the key's title, the footer, the command's other flags |
+| notes | 245 | the comment, the key's title, the footer, the command's ` \` continuations |
 | the pulse | 201 ×5, 207, 213, 219, 231, 219, 213, 207 | the tunnel's cells along the route |
 | the packet | 231 `◆`, bold | rides the whole route, tunnel and hops |
 | the box border | 137 | the info box |

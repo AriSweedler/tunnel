@@ -17,6 +17,7 @@ pub const C_HOST: u8 = 82;
 pub const C_LISTEN: u8 = 27;
 pub const C_ANSWER: u8 = 208;
 pub const C_NOTE: u8 = 245;
+pub const C_COMMAND: u8 = 15; // the command's words when the key does not color them
 pub const C_PACKET: u8 = 231;
 /// The info box's border, a tan of the card's browns.
 pub const C_BOX: u8 = 137;

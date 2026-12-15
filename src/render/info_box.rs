@@ -2,7 +2,7 @@
 //! in a rounded border drawn as gum's `style --border rounded --padding "0 1" --width W` draws it.
 
 use super::cell::{cells, fg, fit, strong, Cell, Lines, Row, Style, BLANK, PLAIN};
-use super::{CommandStyle, C_ANSWER, C_BOX, C_HERE, C_HOST, C_LISTEN, C_NOTE, C_TUNNEL};
+use super::{CommandStyle, C_ANSWER, C_BOX, C_COMMAND, C_HERE, C_HOST, C_LISTEN, C_NOTE, C_TUNNEL};
 use crate::model::{Mode, Tunnel, Word};
 
 /// The box `width` cells wide, border included; a line longer than the inside wraps as gum's
@@ -58,14 +58,14 @@ pub fn header(t: &Tunnel, width: i64) -> Row {
     l.line
 }
 
-/// A word's look in the command: the key's color for what it names.
+/// A word's look in the command: the key's color for what it names, else white. Only the ` \`
+/// continuations are grey (Ari: "No grey in the command except for the newline backslashes").
 pub fn word_style(kind: Word, style: CommandStyle) -> Style {
     if style == CommandStyle::Plain {
-        return PLAIN;
+        return fg(C_COMMAND);
     }
     match kind {
-        Word::Program => PLAIN,
-        Word::Flag | Word::Bind => fg(C_NOTE),
+        Word::Program | Word::Flag | Word::Bind => fg(C_COMMAND),
         Word::Forward => strong(C_TUNNEL),
         Word::Listen => strong(C_LISTEN),
         Word::Answer => strong(C_ANSWER),
@@ -97,7 +97,7 @@ pub fn command_lines(t: &Tunnel, width: i64, flash: bool, style: CommandStyle) -
             i += 1;
         }
     }
-    let continuation = cells(" \\", word_style(Word::Flag, style));
+    let continuation = cells(" \\", fg(C_NOTE));
     let strip_one = |line: &mut Row| {
         if line.first().is_some_and(|c| c.ch == ' ') {
             line.remove(0);
@@ -223,10 +223,13 @@ mod tests {
         assert_eq!(style_of("localhost:3000").fg, Some(C_ANSWER));
         assert_eq!(style_of("ari@co2").fg, Some(C_HOST));
         assert_eq!(style_of("-L").fg, Some(C_TUNNEL));
-        assert_eq!(style_of("-N").fg, Some(C_NOTE));
-        assert_eq!(style_of("ServerAlive").fg, Some(C_NOTE));
+        assert_eq!(style_of("-N").fg, Some(C_COMMAND));
+        assert_eq!(style_of("ServerAlive").fg, Some(C_COMMAND));
         let plain = command_lines(&tunnel(Mode::L, "localhost"), 200, false, CommandStyle::Plain);
-        assert!(plain[0].iter().all(|c| c.style == PLAIN));
+        assert!(plain[0].iter().filter(|c| c.ch != ' ').all(|c| c.style.fg == Some(C_COMMAND)));
+        let wrapped = command_lines(&tunnel(Mode::L, "localhost"), 44, false, CommandStyle::Keyed);
+        let slash = wrapped[0].iter().rev().find(|c| c.ch == '\\').expect("a wrapped line ends in a backslash");
+        assert_eq!(slash.style.fg, Some(C_NOTE), "only the continuation is grey");
     }
 
     #[test]
