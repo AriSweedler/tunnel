@@ -25,7 +25,10 @@ Every command takes the tunnel: `--mode L\|R`, `--local-port X`, `--remote-port 
 `localhost`), `--here NAME` (default the hostname up to its first dot).
 
 `paint` also takes `--width W` (10-1000; default the terminal's, else 80), `--height H`
-(1-1000), `--phase N`, `--clipboard`, `--flash`, `--color`; `paint` and `preview` take
+(1-1000), `--phase N`, `--clipboard`, `--flash`, `--color`, `--svg` (the frame as an SVG: a
+`#1c1c1c` background, xterm's 256-color palette as hex, a monospace font stack, every run of
+glyphs placed at its cells and stretched to their width, 8.4 × 17 px a cell; inverse cells as a
+rect in the color behind the text); `paint` and `preview` take
 `--plain-command`. Without `--height`, `paint` draws the card just tall enough and leaves the
 footer out (a printed card); with it, the frame `preview` would draw on an H-row screen.
 
@@ -222,6 +225,13 @@ Set aside, and why:
   and `kill -HUP` leave no stub ssh and the terminal restored (icanon, echo, no alternate
   screen, no mouse reporting); a failing stub ssh leaves the screen and exits 255 with its
   stderr logged.
+- **Screenshots** (`tests/frames.rs`): `docs/screenshots/*.svg` are `tunnel paint --svg` at
+  phase 20 (the packet shows): -L and -R to `localhost` and -L to `10.0.0.5` at 120x36, side by
+  side, and -R to `10.0.0.5` at 66x40, stacked. A stale one fails the tests;
+  `bin/tunnel-dev screenshots` rewrites them; the diff is the review.
+- **CI** (`.github/workflows/ci.yml`), on every push and pull request, on Linux and macOS:
+  `cargo fmt --check`, clippy with warnings as errors, `cargo test`, `bin/tunnel-dev check`.
+  Nothing needs a clipboard program; the ssh tests use the stub.
 - **`check`** adds the dry run's output, the subprocess grep, the leak grep of tracked files
   against `~/.local/share/tunnel/denylist.txt` and the commit identity.
 

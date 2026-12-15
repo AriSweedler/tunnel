@@ -13,12 +13,15 @@ log::err()  { print -u2 -- "${c_red}[ERROR]${c_rst} $*"; }
 
 usage() {
   cat <<'USAGE'
-usage: tunnel-dev <build|test [--update]|check>
+usage: tunnel-dev <build|test [--update]|check|screenshots>
   build   release build into $XDG_CACHE_HOME/tunnel/target, with cargo from PATH or, without
           one, from nixpkgs for the length of the build; clippy's warnings fail it
   test    cargo test: the renderer's unit tests, then every golden frame under tests/frames
           against `tunnel paint`, then the exit codes of bad arguments; --update rewrites the
           golden frames from the current build (read the diff)
+  screenshots
+          rewrite docs/screenshots/*.svg from `tunnel paint --svg` (the tests fail while they are
+          stale); read the diff
   check   build, test, the dry run, the subprocess grep, the leak grep of tracked files and the
           commit identity; ends in one [OK] line
 USAGE
@@ -146,8 +149,14 @@ check() {
   log::ok "build, tests, golden frames, dry run, subprocess grep, leak grep and identity all passed"
 }
 
+screenshots() {
+  log::info "rewriting the screenshots | dir='${ROOT}/docs/screenshots'"
+  TUNNEL_UPDATE_SCREENSHOTS=1 cargo_run test --quiet --release --manifest-path "${ROOT}/Cargo.toml" --target-dir "${TARGET}" --test frames screenshots_are_current
+}
+
 case "${1:-}" in
   build) build ;;
+  screenshots) build; screenshots && log::ok "screenshots rewritten; read the diff" ;;
   test) build; run_tests "${2:-}" && log::ok "tests passed" ;;
   check) check ;;
   -h|--help|help) usage ;;

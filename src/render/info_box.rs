@@ -76,11 +76,8 @@ pub fn word_style(kind: Word, style: CommandStyle) -> Style {
 /// The raw command wrapped to `width` with ` \` continuations; a flag and its value wrap as one
 /// unit when they fit on a line together. While a copy flashes, the lines show inverted.
 pub fn command_lines(t: &Tunnel, width: i64, flash: bool, style: CommandStyle) -> Vec<Row> {
-    let words: Vec<Row> = t
-        .command_words()
-        .iter()
-        .map(|pieces| pieces.iter().flat_map(|(text, kind)| cells(text, word_style(*kind, style))).collect())
-        .collect();
+    let words: Vec<Row> =
+        t.command_words().iter().map(|pieces| pieces.iter().flat_map(|(text, kind)| cells(text, word_style(*kind, style))).collect()).collect();
     let text = |row: &Row| row.iter().map(|c| c.ch).collect::<String>();
     let mut units: Vec<Row> = Vec::new();
     let mut i = 0;

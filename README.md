@@ -1,20 +1,32 @@
 # tunnel
 
-`tunnel` draws an ssh `-L` or `-R` tunnel as a slowly turning portal: a card with a brown
-double border and a vortex of ascii strokes, the raw ssh command colored by a key, and the
-machines the connection crosses with a pulse running along the tunnel. Stage 1: it draws;
-it does not open tunnels yet.
+An ssh `-L` or `-R` tunnel drawn as a slowly turning portal: the raw ssh command colored by a key,
+the machines the connection crosses, and a pulse running along the tunnel while it is open.
+`tunnel open --execute` runs the ssh and closes it when the portal ends.
+
+![-L to the remote host's localhost](docs/screenshots/L-localhost.svg)
+![-R back to this machine](docs/screenshots/R-localhost.svg)
+![-L through the remote host to a third machine](docs/screenshots/L-remote.svg)
+![stacked, when the terminal is narrow](docs/screenshots/R-remote-stacked.svg)
+
+## Install
 
 ```
-tunnel preview --mode L --local-port 8080 --remote-port 3000 --host-name server --ssh-host user@example.invalid
-tunnel paint   --mode R --local-port 8080 --remote-port 3000 --host-name server --target 10.0.0.5 --width 80 --height 24 --phase 7
-tunnel open    --mode L --local-port 8080 --remote-port 3000 --host-name server   # prints the command, dry_run=1
+nix shell nixpkgs#cargo nixpkgs#rustc --command cargo install --git https://github.com/AriSweedler/tunnel
 ```
 
-In a preview, Enter, `c` or a click on the box copies the command, `k` toggles its colors, and
-`q`, Esc or Ctrl-C ends it.
+Or from a checkout: `cargo build --release`, then `target/release/tunnel`. Rust, `libc` only.
 
-From a checkout, `bin/tunnel <args>` builds when a source changed and runs the working tree;
-`bin/tunnel-dev build|test [--update]|check` builds, tests (unit tests and the golden frames
-under `tests/frames`) and checks. `docs/SPEC.md` is the contract: colors, glyphs, timings,
-layout. Rust with `libc` only; MIT.
+## Use
+
+```
+tunnel preview --mode L --local-port 8080 --remote-port 3000 --host-name server
+tunnel open    --mode L --local-port 8080 --remote-port 3000 --host-name server --ssh-host user@example.invalid
+tunnel open    --mode L --local-port 8080 --remote-port 3000 --host-name server --ssh-host user@example.invalid --execute
+```
+
+`open` without `--execute` prints the command and `dry_run=1`; with it, ssh runs (with
+`BatchMode=yes`) for as long as the portal does. In the portal: Enter, `c` or a click on the
+command box copies the command; `k` toggles its colors; `q`, Esc or Ctrl-C ends it.
+
+Colors, glyphs, timings and layout: [docs/SPEC.md](docs/SPEC.md). MIT.

@@ -59,6 +59,7 @@ fn help() -> String {
   --clipboard          the footer says the clipboard holds the command
   --flash              the command shows inverted, as just after a copy
   --color              color even off a terminal
+  --svg                the frame as an SVG picture (a dark terminal, cell-exact), for screenshots
 
 {bold}paint and preview:{rst}
   --plain-command      the command without the key's colors
@@ -105,6 +106,7 @@ struct Args {
     clipboard: bool,
     flash: bool,
     color: bool,
+    svg: bool,
     plain_command: bool,
     execute: bool,
     dry_run: bool,
@@ -116,7 +118,10 @@ fn parse_port(text: &str, flag: &str) -> u16 {
 
 fn parse_size(text: &str, flag: &str, min: usize) -> usize {
     let valid = format!("{min}-{MAX_SIZE}");
-    text.parse::<usize>().ok().filter(|n| (min..=MAX_SIZE).contains(n)).unwrap_or_else(|| usage_error("out of range", &[("flag", flag), ("value", text), ("valid", &valid)]))
+    text.parse::<usize>()
+        .ok()
+        .filter(|n| (min..=MAX_SIZE).contains(n))
+        .unwrap_or_else(|| usage_error("out of range", &[("flag", flag), ("value", text), ("valid", &valid)]))
 }
 
 fn parse_mode(text: &str) -> Mode {
@@ -138,7 +143,7 @@ fn parse(arguments: &[String]) -> Args {
     let (mut host, mut ssh_host, mut here) = (None, None, None);
     let mut target = "localhost".to_string();
     let (mut width, mut height, mut phase) = (None, None, 0u64);
-    let (mut clipboard, mut flash, mut color, mut plain_command, mut execute, mut dry_run) = (false, false, false, false, false, false);
+    let (mut clipboard, mut flash, mut color, mut svg, mut plain_command, mut execute, mut dry_run) = (false, false, false, false, false, false, false);
     let mut rest = arguments[1..].iter();
     while let Some(flag) = rest.next() {
         let mut value = || -> String { rest.next().cloned().unwrap_or_else(|| usage_error("a flag needs a value", &[("flag", flag)])) };
@@ -163,6 +168,7 @@ fn parse(arguments: &[String]) -> Args {
             "--clipboard" => clipboard = true,
             "--flash" => flash = true,
             "--color" => color = true,
+            "--svg" => svg = true,
             "--plain-command" => plain_command = true,
             "--execute" => execute = true,
             "--dry-run" => dry_run = true,
@@ -186,6 +192,7 @@ fn parse(arguments: &[String]) -> Args {
         clipboard,
         flash,
         color,
+        svg,
         plain_command,
         execute,
         dry_run,
@@ -215,8 +222,20 @@ fn is_dry_run(args: &Args) -> bool {
 fn paint(args: &Args) -> i32 {
     let on_terminal = terminal::is_terminal(libc::STDOUT_FILENO);
     let width = args.width.unwrap_or_else(|| if on_terminal { terminal::size().columns } else { 80 });
-    let view = View { width, height: args.height, phase: args.phase, clipboard: args.clipboard, flash: args.flash, command: command_style(args), session: render::Session::Preview };
+    let view = View {
+        width,
+        height: args.height,
+        phase: args.phase,
+        clipboard: args.clipboard,
+        flash: args.flash,
+        command: command_style(args),
+        session: render::Session::Preview,
+    };
     let frame = render(&args.tunnel, &view);
+    if args.svg {
+        print!("{}", render::svg::render_svg(&frame.rows));
+        return 0;
+    }
     let color = on_terminal || args.color;
     let lines: Vec<String> = frame.rows.iter().map(|row| if color { render_ansi(row) } else { render_plain(row) }).collect();
     println!("{}", lines.join("\n"));
@@ -224,7 +243,8 @@ fn paint(args: &Args) -> i32 {
 }
 
 fn preview(args: &Args) -> i32 {
-    let missing: Vec<&str> = [("stdin", libc::STDIN_FILENO), ("stdout", libc::STDOUT_FILENO)].iter().filter(|(_, fd)| !terminal::is_terminal(*fd)).map(|(name, _)| *name).collect();
+    let missing: Vec<&str> =
+        [("stdin", libc::STDIN_FILENO), ("stdout", libc::STDOUT_FILENO)].iter().filter(|(_, fd)| !terminal::is_terminal(*fd)).map(|(name, _)| *name).collect();
     if !missing.is_empty() {
         log::err("preview needs a terminal; run it in one, or use paint", &[("not_a_terminal", &missing.join(", "))]);
         return EXIT_USAGE;

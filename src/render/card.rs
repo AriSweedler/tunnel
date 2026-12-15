@@ -96,7 +96,13 @@ pub fn frame(body: &[Row], width: i64, height: i64, footer: &str, phase: u64) ->
     let mut l = Lines::default();
 
     for x in 0..width {
-        let ch = if x == 0 { '╔' } else if x == width - 1 { '╗' } else { '═' };
+        let ch = if x == 0 {
+            '╔'
+        } else if x == width - 1 {
+            '╗'
+        } else {
+            '═'
+        };
         l.push(swirl(x, turn, ch));
     }
     l.endline();
@@ -126,7 +132,13 @@ pub fn frame(body: &[Row], width: i64, height: i64, footer: &str, phase: u64) ->
         if !footer.is_empty() && x >= fstart && x < fstart + footer.len() as i64 {
             l.push(Cell { ch: footer[(x - fstart) as usize], style: fg(C_NOTE) });
         } else {
-            let ch = if x == 0 { '╚' } else if x == width - 1 { '╝' } else { '═' };
+            let ch = if x == 0 {
+                '╚'
+            } else if x == width - 1 {
+                '╝'
+            } else {
+                '═'
+            };
             l.push(swirl(bottom_idx + width - 1 - x, turn, ch));
         }
     }

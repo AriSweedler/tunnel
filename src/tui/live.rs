@@ -141,10 +141,8 @@ fn portal(t: &Tunnel, mut command: CommandStyle, mut ssh: Option<&mut Ssh>, fail
         let deadline = Instant::now() + FRAME;
         'wait: loop {
             let wait = deadline.saturating_duration_since(Instant::now());
-            let mut fds = [
-                libc::pollfd { fd: libc::STDIN_FILENO, events: libc::POLLIN, revents: 0 },
-                libc::pollfd { fd: signal_fd, events: libc::POLLIN, revents: 0 },
-            ];
+            let mut fds =
+                [libc::pollfd { fd: libc::STDIN_FILENO, events: libc::POLLIN, revents: 0 }, libc::pollfd { fd: signal_fd, events: libc::POLLIN, revents: 0 }];
             let ready = unsafe { libc::poll(fds.as_mut_ptr(), 2, wait.as_millis() as i32) };
             if ready <= 0 {
                 if ready < 0 && std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {

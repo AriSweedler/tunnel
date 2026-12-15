@@ -10,7 +10,21 @@ const PHASES: [u64; 3] = [0, 7, 30];
 
 fn paint(mode: &str, target: &str, width: usize, height: usize, phase: u64, extra: &[&str]) -> String {
     let out = Command::new(env!("CARGO_BIN_EXE_tunnel"))
-        .args(["paint", "--mode", mode, "--local-port", "8080", "--remote-port", "3000", "--host-name", "server", "--here", "laptop", "--ssh-host", "user@example.invalid"])
+        .args([
+            "paint",
+            "--mode",
+            mode,
+            "--local-port",
+            "8080",
+            "--remote-port",
+            "3000",
+            "--host-name",
+            "server",
+            "--here",
+            "laptop",
+            "--ssh-host",
+            "user@example.invalid",
+        ])
         .args(["--target", target, "--width", &width.to_string(), "--height", &height.to_string(), "--phase", &phase.to_string()])
         .args(extra)
         .output()
@@ -58,6 +72,31 @@ fn golden_frames() {
     let ansi = paint("L", "10.0.0.5", 120, 40, 7, &["--color", "--clipboard", "--flash"]);
     failed.extend(compare("L-remote-120x40-p7.ansi.txt", &ansi));
     assert!(failed.is_empty(), "golden frames differ: {failed:?} (bin/tunnel-dev test --update rewrites them)");
+}
+
+/// The README's screenshots: `tunnel paint --svg`, rewritten by `bin/tunnel-dev screenshots`.
+#[test]
+fn screenshots_are_current() {
+    let shots: [(&str, &str, &str, usize, usize); 4] = [
+        ("L-localhost", "L", "localhost", 120, 36),
+        ("R-localhost", "R", "localhost", 120, 36),
+        ("L-remote", "L", "10.0.0.5", 120, 36),
+        ("R-remote-stacked", "R", "10.0.0.5", 66, 40),
+    ];
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("docs/screenshots");
+    let update = std::env::var_os("TUNNEL_UPDATE_FRAMES").is_some() || std::env::var_os("TUNNEL_UPDATE_SCREENSHOTS").is_some();
+    let mut stale = Vec::new();
+    for (name, mode, target, w, h) in shots {
+        let svg = paint(mode, target, w, h, 20, &["--svg"]);
+        let path = dir.join(format!("{name}.svg"));
+        if update {
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(&path, &svg).unwrap();
+        } else if std::fs::read_to_string(&path).unwrap_or_default() != svg {
+            stale.push(name);
+        }
+    }
+    assert!(stale.is_empty(), "screenshots are stale: {stale:?} (bin/tunnel-dev screenshots rewrites them)");
 }
 
 #[test]

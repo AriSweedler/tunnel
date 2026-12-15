@@ -5,6 +5,7 @@ pub mod card;
 pub mod cell;
 pub mod diagram;
 pub mod info_box;
+pub mod svg;
 
 use crate::model::Tunnel;
 pub use cell::{render_ansi, render_plain, Row};
