@@ -1,0 +1,11 @@
+#!/bin/sh
+# A stand-in for ssh in the tests: records its argv and pid under $STUB_DIR, then either fails at
+# once as a taken port does (STUB_MODE=fail) or holds the tunnel open (sleeps).
+printf '%s\n' "$*" > "${STUB_DIR}/argv"
+echo $$ > "${STUB_DIR}/pid"
+if [ "${STUB_MODE:-}" = fail ]; then
+  echo "bind [127.0.0.1]:8080: Address already in use" >&2
+  echo "channel_setup_fwd_listener_tcpip: cannot listen to port: 8080" >&2
+  exit 255
+fi
+exec sleep 30

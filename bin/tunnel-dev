@@ -86,7 +86,7 @@ check_identity() {
   log::info "commit identity ok"
 }
 
-# Only clipboard.rs (and, from stage 2, ssh.rs) may start a process.
+# Only clipboard.rs and ssh.rs may start a process.
 check_subprocesses() {
   local hits
   hits="$(grep -rln 'process::Command\|Command::new' "${ROOT}/src" | grep -vE '/src/(clipboard|ssh)\.rs$' || true)"
@@ -123,7 +123,6 @@ run_tests() {
   expect_exit 2 "an unknown flag" "${ROOT}/bin/tunnel" paint "${tunnel_args[@]}" --bogus || failed=1
   expect_exit 2 "an unknown command" "${ROOT}/bin/tunnel" bogus "${tunnel_args[@]}" || failed=1
   expect_exit 2 "preview off a terminal" "${ROOT}/bin/tunnel" preview "${tunnel_args[@]}" || failed=1
-  expect_exit 2 "open --execute before stage 2" "${ROOT}/bin/tunnel" open "${tunnel_args[@]}" --execute || failed=1
   return "${failed}"
 }
 

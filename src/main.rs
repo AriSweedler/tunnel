@@ -5,6 +5,7 @@ mod clipboard;
 mod log;
 mod model;
 mod render;
+mod ssh;
 mod tui;
 
 use model::{Mode, Tunnel};
@@ -37,7 +38,8 @@ fn help() -> String {
   preview   the live portal, full screen, with no ssh: Enter, c or a click on the box copies the
             command, k toggles its key colors, q, Esc or Ctrl-C ends it
   open      a dry run: print the comment and the raw ssh command that opens this tunnel, and
-            dry_run=1; --execute (stage 2, not built yet) will run it
+            dry_run=1; with --execute, run ssh (BatchMode) under the live portal until q,
+            Esc or Ctrl-C closes it; off a terminal, ssh in the foreground
 
 {bold}The tunnel:{rst}
   --mode L             ssh -L: a client here hits localhost:X; it comes out on the host at TARGET:Y
@@ -62,7 +64,7 @@ fn help() -> String {
   --plain-command      the command without the key's colors
 
 {bold}open:{rst}
-  --execute            act (stage 2); without it, or with --dry-run or DRY_RUN=1, a dry run
+  --execute            open the tunnel; without it, or with --dry-run or DRY_RUN=1, a dry run
   --dry-run            the default, said explicitly; wins over --execute
 
   -h, --help           this help
@@ -70,6 +72,7 @@ fn help() -> String {
 {bold}Output:{rst}
   paint     the frame's rows on stdout
   open      the grey '# run on HERE' comment, the one-line ssh command, then dry_run=1|0
+            (with --execute, printed once the portal is left, so they stay in scrollback)
   logs      [LEVEL] message | key='value' on stderr"
     )
 }
@@ -212,7 +215,7 @@ fn is_dry_run(args: &Args) -> bool {
 fn paint(args: &Args) -> i32 {
     let on_terminal = terminal::is_terminal(libc::STDOUT_FILENO);
     let width = args.width.unwrap_or_else(|| if on_terminal { terminal::size().columns } else { 80 });
-    let view = View { width, height: args.height, phase: args.phase, clipboard: args.clipboard, flash: args.flash, command: command_style(args) };
+    let view = View { width, height: args.height, phase: args.phase, clipboard: args.clipboard, flash: args.flash, command: command_style(args), session: render::Session::Preview };
     let frame = render(&args.tunnel, &view);
     let color = on_terminal || args.color;
     let lines: Vec<String> = frame.rows.iter().map(|row| if color { render_ansi(row) } else { render_plain(row) }).collect();
@@ -226,28 +229,116 @@ fn preview(args: &Args) -> i32 {
         log::err("preview needs a terminal; run it in one, or use paint", &[("not_a_terminal", &missing.join(", "))]);
         return EXIT_USAGE;
     }
-    tui::live::run(&args.tunnel, command_style(args))
+    match tui::live::run(&args.tunnel, command_style(args), None) {
+        tui::live::Ended::Code(code) => code,
+        tui::live::Ended::SshExited => 1,
+    }
 }
 
-/// Stage 1 opens nothing: the comment, the command and dry_run=1.
-fn open(args: &Args) -> i32 {
-    let dry_run = is_dry_run(args);
-    let line = args.tunnel.command_line();
-    if !dry_run {
-        log::err("--execute is not built yet: stage 2 wires ssh", &[("cmd", &line)]);
-        return EXIT_USAGE;
-    }
-    log::info("Dry run: the default; nothing will open", &[("rerun", "--execute")]);
-    log::info("would run", &[("cmd", &line)]);
-    let comment = args.tunnel.run_comment();
+/// The grey comment and the one-line command: printed before a dry run's result, and again
+/// once the portal is left so they stay in scrollback.
+fn print_command(t: &Tunnel) {
+    let comment = t.run_comment();
     if terminal::is_terminal(libc::STDOUT_FILENO) {
         println!("\x1b[38;5;{C_NOTE}m{comment}\x1b[0m");
     } else {
         println!("{comment}");
     }
-    println!("{line}");
-    println!("dry_run=1");
-    0
+    println!("{}", t.command_line());
+}
+
+/// ssh exited on its own (a taken port under ExitOnForwardFailure, a refused key): its code and
+/// what it said, then a non-zero exit (ssh's own code when it has one).
+fn report_ssh_exit(child: &mut ssh::Ssh) -> i32 {
+    let status = child.wait();
+    let code = status.and_then(|s| s.code());
+    let stderr = child.stderr();
+    let rc = code.map(|c| c.to_string()).unwrap_or_else(|| format!("{status:?}"));
+    log::err("ssh exited; the tunnel is closed. Its stderr follows", &[("rc", &rc)]);
+    log::err_lines(&stderr);
+    code.filter(|c| *c != 0).unwrap_or(1)
+}
+
+/// Off a terminal: no portal; ssh in the foreground, its stderr ours, until it exits or a
+/// signal ends tunnel (which then ends ssh).
+fn open_foreground(t: &Tunnel) -> i32 {
+    let signal_fd = terminal::install_signal_pipe(&[libc::SIGINT, libc::SIGTERM, libc::SIGHUP]);
+    let mut child = match ssh::Ssh::spawn(t, ssh::Attach::Foreground) {
+        Ok(child) => child,
+        Err(e) => {
+            log::err("ssh did not start", &[("error", &e.to_string())]);
+            return 1;
+        }
+    };
+    log::info("Tunnel open in the foreground", &[("pid", &child.pid().to_string())]);
+    loop {
+        if let Some(status) = child.exited() {
+            log::err("ssh exited; the tunnel is closed", &[("rc", &status.code().map(|c| c.to_string()).unwrap_or_else(|| format!("{status:?}")))]);
+            println!("dry_run=0");
+            return status.code().filter(|c| *c != 0).unwrap_or(1);
+        }
+        let mut fds = [libc::pollfd { fd: signal_fd, events: libc::POLLIN, revents: 0 }];
+        if unsafe { libc::poll(fds.as_mut_ptr(), 1, 100) } > 0 {
+            let mut sig = [0u8; 16];
+            let n = unsafe { libc::read(signal_fd, sig.as_mut_ptr().cast(), sig.len()) };
+            if n > 0 {
+                drop(child);
+                log::info("Tunnel closed", &[("signal", &sig[0].to_string())]);
+                println!("dry_run=0");
+                return match sig[0] as i32 {
+                    libc::SIGTERM => 143,
+                    libc::SIGHUP => 129,
+                    _ => 0,
+                };
+            }
+        }
+    }
+}
+
+/// A dry run unless --execute: the comment, the command, dry_run=1. With --execute, ssh runs
+/// under the portal for as long as the tunnel is open.
+fn open(args: &Args) -> i32 {
+    let t = &args.tunnel;
+    let dry_run = is_dry_run(args);
+    let line = t.command_line();
+    if !clipboard::on_path("ssh") {
+        log::err("missing prerequisite: ssh is not on PATH; install OpenSSH", &[("missing", "ssh")]);
+        return EXIT_USAGE;
+    }
+    if dry_run {
+        log::info("Dry run: the default; nothing will open", &[("rerun", "--execute")]);
+        log::info("would run", &[("cmd", &ssh::spawn_argv(t).join(" "))]);
+        print_command(t);
+        println!("dry_run=1");
+        return 0;
+    }
+    let on_terminal = terminal::is_terminal(libc::STDOUT_FILENO) && terminal::is_terminal(libc::STDIN_FILENO);
+    if !on_terminal {
+        print_command(t);
+        return open_foreground(t);
+    }
+    let mut child = match ssh::Ssh::spawn(t, ssh::Attach::Captured) {
+        Ok(child) => child,
+        Err(e) => {
+            log::err("ssh did not start", &[("cmd", &line), ("error", &e.to_string())]);
+            return 1;
+        }
+    };
+    let ended = tui::live::run(t, command_style(args), Some(&mut child));
+    print_command(t);
+    match ended {
+        tui::live::Ended::SshExited => {
+            let code = report_ssh_exit(&mut child);
+            println!("dry_run=0");
+            code
+        }
+        tui::live::Ended::Code(code) => {
+            drop(child);
+            log::info("Tunnel closed", &[("exit", &code.to_string())]);
+            println!("dry_run=0");
+            code
+        }
+    }
 }
 
 // --- Main ---

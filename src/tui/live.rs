@@ -5,7 +5,8 @@ use super::terminal::{self, RawMode};
 use crate::clipboard;
 use crate::log;
 use crate::model::Tunnel;
-use crate::render::{render, render_ansi, CommandStyle, View, FLASH_FRAMES};
+use crate::render::{render, render_ansi, CommandStyle, Session, View, FLASH_FRAMES};
+use crate::ssh::Ssh;
 use std::time::{Duration, Instant};
 
 pub const FRAME: Duration = Duration::from_millis(100);
@@ -84,11 +85,21 @@ fn poll_one(fd: i32, millis: i32) -> bool {
     unsafe { libc::poll(pfd.as_mut_ptr(), 1, millis) > 0 }
 }
 
-/// `tunnel preview`: the portal with no ssh. q, Esc or Ctrl-C ends it at once. What went
-/// wrong while the screen was up (a clipboard program that failed) is logged once it is left.
-pub fn run(t: &Tunnel, command: CommandStyle) -> i32 {
+/// How the portal ended.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Ended {
+    /// The person (q, Esc, Ctrl-C) or a signal ended it; the exit code.
+    Code(i32),
+    /// ssh exited on its own while the portal ran.
+    SshExited,
+}
+
+/// The portal: `tunnel preview` with no ssh, `tunnel open --execute` with the ssh it watches.
+/// q, Esc or Ctrl-C ends it at once. What went wrong while the screen was up (a clipboard
+/// program that failed) is logged once it is left.
+pub fn run(t: &Tunnel, command: CommandStyle, ssh: Option<&mut Ssh>) -> Ended {
     let mut failures: Vec<clipboard::Failure> = Vec::new();
-    let code = portal(t, command, &mut failures);
+    let code = portal(t, command, ssh, &mut failures);
     failures.dedup();
     for f in &failures {
         log::warn("a clipboard program failed; fell back to the next way to copy", &[("cmd", &f.cmd), ("reason", &f.reason)]);
@@ -96,7 +107,8 @@ pub fn run(t: &Tunnel, command: CommandStyle) -> i32 {
     code
 }
 
-fn portal(t: &Tunnel, mut command: CommandStyle, failures: &mut Vec<clipboard::Failure>) -> i32 {
+fn portal(t: &Tunnel, mut command: CommandStyle, mut ssh: Option<&mut Ssh>, failures: &mut Vec<clipboard::Failure>) -> Ended {
+    let session = if ssh.is_some() { Session::Tunnel } else { Session::Preview };
     let signal_fd = terminal::install_signal_pipe(&[libc::SIGINT, libc::SIGTERM, libc::SIGHUP, libc::SIGWINCH]);
     // Dropped in reverse: the screen is left, then the terminal's modes come back.
     let _raw = RawMode::enter();
@@ -110,11 +122,14 @@ fn portal(t: &Tunnel, mut command: CommandStyle, failures: &mut Vec<clipboard::F
     let mut last_size: Option<(usize, usize)> = None;
     let mut buffer = [0u8; 256];
     loop {
+        if ssh.as_mut().is_some_and(|child| child.exited().is_some()) {
+            return Ended::SshExited;
+        }
         if phase.is_multiple_of(CLIPBOARD_EVERY) {
             clip_ok = clipboard::holds(&line);
         }
         let size = terminal::size();
-        let view = View { width: size.columns, height: Some(size.rows), phase, clipboard: clip_ok, flash: phase < flash_until, command };
+        let view = View { width: size.columns, height: Some(size.rows), phase, clipboard: clip_ok, flash: phase < flash_until, command, session };
         let frame = render(t, &view);
         if last_size != Some((size.columns, size.rows)) {
             terminal::clear(); // resized: start from a blank screen, no leftovers
@@ -142,9 +157,9 @@ fn portal(t: &Tunnel, mut command: CommandStyle, failures: &mut Vec<clipboard::F
                 let signals = &buffer[..n.max(0) as usize];
                 for &sig in signals {
                     match sig as i32 {
-                        libc::SIGINT => return 0,
-                        libc::SIGTERM => return 143,
-                        libc::SIGHUP => return 129,
+                        libc::SIGINT => return Ended::Code(0),
+                        libc::SIGTERM => return Ended::Code(143),
+                        libc::SIGHUP => return Ended::Code(129),
                         _ => {}
                     }
                 }
@@ -155,7 +170,7 @@ fn portal(t: &Tunnel, mut command: CommandStyle, failures: &mut Vec<clipboard::F
             if fds[0].revents & (libc::POLLIN | libc::POLLHUP) != 0 {
                 let n = read_fd(libc::STDIN_FILENO, &mut buffer);
                 if n <= 0 {
-                    return 0; // stdin is gone
+                    return Ended::Code(0); // stdin is gone
                 }
                 let mut input = buffer[..n as usize].to_vec();
                 let mut events = parse_input(&input);
@@ -166,13 +181,13 @@ fn portal(t: &Tunnel, mut command: CommandStyle, failures: &mut Vec<clipboard::F
                         events = parse_input(&input);
                     }
                     if events.last() == Some(&Event::LoneEsc) {
-                        return 0; // Esc on its own quits; a mouse report is Esc and more
+                        return Ended::Code(0); // Esc on its own quits; a mouse report is Esc and more
                     }
                 }
                 let mut redraw = false;
                 for event in events {
                     let copy = match event {
-                        Event::Quit => return 0,
+                        Event::Quit => return Ended::Code(0),
                         Event::LoneEsc => false,
                         Event::ToggleColors => {
                             command = if command == CommandStyle::Keyed { CommandStyle::Plain } else { CommandStyle::Keyed };

@@ -32,6 +32,13 @@ pub fn err(message: &str, pairs: &[(&str, &str)]) {
     eprintln!("{}", line("ERROR", "\x1b[31m", message, pairs));
 }
 
+/// Captured multi-line output, one `[ERROR] | line` per line (the log library's log::ERR).
+pub fn err_lines(text: &str) {
+    for l in text.lines() {
+        eprintln!("{}", line("ERROR", "\x1b[31m", "|", &[]).trim_end().to_string() + " " + l);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

@@ -34,8 +34,24 @@ pub const MIN_FRAME_H: i64 = 10;
 /// How many frames a copy's flash lasts.
 pub const FLASH_FRAMES: u64 = 5;
 
-pub const FOOTER_COPY: &str = " ⏎ or click: copy the command · q or Ctrl-C ends the preview ";
-pub const FOOTER_COPIED: &str = " ✓ command in clipboard · q or Ctrl-C ends the preview ";
+pub const FOOTER_COPY: &str = "⏎ or click: copy the command";
+pub const FOOTER_COPIED: &str = "✓ command in clipboard";
+pub const FOOTER_PREVIEW: &str = "q or Ctrl-C ends the preview";
+pub const FOOTER_TUNNEL: &str = "q or Ctrl-C closes the tunnel";
+
+/// What the live portal is showing: a preview, or a tunnel that is open while it runs.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Session {
+    Preview,
+    Tunnel,
+}
+
+/// The card's bottom edge: whether the clipboard holds the command, and how to end the session.
+pub fn footer(clipboard: bool, session: Session) -> String {
+    let copy = if clipboard { FOOTER_COPIED } else { FOOTER_COPY };
+    let end = if session == Session::Tunnel { FOOTER_TUNNEL } else { FOOTER_PREVIEW };
+    format!(" {copy} · {end} ")
+}
 
 /// Whether the command's words wear the key's colors.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -55,6 +71,7 @@ pub struct View {
     /// A copy is flashing: the command shows inverted.
     pub flash: bool,
     pub command: CommandStyle,
+    pub session: Session,
 }
 
 pub struct Frame {
@@ -80,12 +97,11 @@ pub fn render(t: &Tunnel, view: &View) -> Frame {
         (body, 0)
     } else {
         let height = view.height.map(|h| h as i64).unwrap_or(body.len() as i64 + 4);
-        let footer = match (view.height, view.clipboard) {
-            (None, _) => "",
-            (Some(_), true) => FOOTER_COPIED,
-            (Some(_), false) => FOOTER_COPY,
+        let footer = match view.height {
+            None => String::new(),
+            Some(_) => footer(view.clipboard, view.session),
         };
-        card::frame(&body, w, height, footer, view.phase)
+        card::frame(&body, w, height, &footer, view.phase)
     };
     for row in &mut rows {
         row.truncate(view.width);
@@ -115,7 +131,7 @@ mod tests {
     }
 
     fn view(width: usize, height: Option<usize>, phase: u64) -> View {
-        View { width, height, phase, clipboard: false, flash: false, command: CommandStyle::Keyed }
+        View { width, height, phase, clipboard: false, flash: false, command: CommandStyle::Keyed, session: Session::Preview }
     }
 
     #[test]
@@ -198,6 +214,8 @@ mod tests {
         let bottom = |v: &View| render_plain(render(&tunnel(Mode::L, "localhost"), v).rows.last().unwrap());
         assert!(bottom(&v).contains("⏎ or click: copy the command"));
         v.clipboard = true;
-        assert!(bottom(&v).contains("✓ command in clipboard"));
+        assert!(bottom(&v).contains("✓ command in clipboard · q or Ctrl-C ends the preview"));
+        v.session = Session::Tunnel;
+        assert!(bottom(&v).contains("q or Ctrl-C closes the tunnel"));
     }
 }
