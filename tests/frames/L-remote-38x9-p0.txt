@@ -1,9 +1,9 @@
 ╭────────────────────────────────────╮
-│ ozone:8080 ──▶ co2:10.0.0.5:3000   │
+│ laptop:8080 ──▶                    │
+│ server:10.0.0.5:3000               │
 │                                    │
-│ # run on ozone: opens this tunnel… │
+│ # run on laptop: opens this tunne… │
 │ ssh -N \                           │
 │   -o ExitOnForwardFailure=yes \    │
 │   -o ServerAliveInterval=30 -L \   │
 │   127.0.0.1:8080:10.0.0.5:3000 \   │
-│   ari@co2                          │

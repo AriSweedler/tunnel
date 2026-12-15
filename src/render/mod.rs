@@ -124,9 +124,9 @@ mod tests {
             local_port: 8080,
             remote_port: 3000,
             target: target.into(),
-            here: "ozone".into(),
-            host: "co2".into(),
-            ssh_host: "ari@co2".into(),
+            here: "laptop".into(),
+            host: "server".into(),
+            ssh_host: "user@example.invalid".into(),
         }
     }
 

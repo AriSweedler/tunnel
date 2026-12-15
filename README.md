@@ -6,9 +6,9 @@ machines the connection crosses with a pulse running along the tunnel. Stage 1: 
 it does not open tunnels yet.
 
 ```
-tunnel preview --mode L --local-port 8080 --remote-port 3000 --host-name co2 --ssh-host ari@co2
-tunnel paint   --mode R --local-port 8080 --remote-port 3000 --host-name co2 --target 10.0.0.5 --width 80 --height 24 --phase 7
-tunnel open    --mode L --local-port 8080 --remote-port 3000 --host-name co2   # prints the command, dry_run=1
+tunnel preview --mode L --local-port 8080 --remote-port 3000 --host-name server --ssh-host user@example.invalid
+tunnel paint   --mode R --local-port 8080 --remote-port 3000 --host-name server --target 10.0.0.5 --width 80 --height 24 --phase 7
+tunnel open    --mode L --local-port 8080 --remote-port 3000 --host-name server   # prints the command, dry_run=1
 ```
 
 In a preview, Enter, `c` or a click on the box copies the command, `k` toggles its colors, and

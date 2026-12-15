@@ -109,7 +109,7 @@ expect_exit() {
 
 run_tests() {
   local update="${1:-}" failed=0
-  local -a tunnel_args=(--mode L --local-port 8080 --remote-port 3000 --host-name co2 --here ozone)
+  local -a tunnel_args=(--mode L --local-port 8080 --remote-port 3000 --host-name server --here laptop)
   log::info "cargo test (unit tests and the golden frames under tests/frames)"
   if [[ "${update}" == "--update" ]]; then
     TUNNEL_UPDATE_FRAMES=1 cargo_run test --quiet --release --manifest-path "${ROOT}/Cargo.toml" --target-dir "${TARGET}" || failed=1
@@ -128,8 +128,8 @@ run_tests() {
 
 check_dry_run() {
   local out
-  out="$("${ROOT}/bin/tunnel" open --mode L --local-port 8080 --remote-port 3000 --host-name co2 --here ozone --ssh-host user@example.invalid)"
-  if [[ "${out}" != *"# run on ozone"* || "${out}" != *"-L 127.0.0.1:8080:localhost:3000 user@example.invalid"* || "${out}" != *"dry_run=1"* ]]; then
+  out="$("${ROOT}/bin/tunnel" open --mode L --local-port 8080 --remote-port 3000 --host-name server --here laptop --ssh-host user@example.invalid)"
+  if [[ "${out}" != *"# run on laptop"* || "${out}" != *"-L 127.0.0.1:8080:localhost:3000 user@example.invalid"* || "${out}" != *"dry_run=1"* ]]; then
     log::err "open's dry run is wrong | out='${out}'"
     return 1
   fi

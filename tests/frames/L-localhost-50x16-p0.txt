@@ -1,15 +1,15 @@
 ╔════════════════════════════════════════════════╗
 ║ ╭────────────────────────────────────────────╮ ║
-║ │ ozone:8080 ──▶ co2:3000                    │ ║
+║ │ laptop:8080 ──▶ server:3000                │ ║
 ║/│                                            │ ║
-║/│ # run on ozone: opens this tunnel without… │ ║
+║/│ # run on laptop: opens this tunnel withou… │ ║
 ║/│ ssh -N -o ExitOnForwardFailure=yes \       │|║
 ║ │   -o ServerAliveInterval=30 \              │|║
 ║ │   -L 127.0.0.1:8080:localhost:3000 \       │|║
-║ │   ari@co2                                  │ ║
+║ │   user@example.invalid                     │ ║
 ║ ╰────────────────────────────────────────────╯ ║
 ║                                                ║
-║              ozone · this machine              ║
+║             laptop · this machine              ║
 ║       ╭────────────────────────────────╮       ║
 ║       │             ╭─────╮            │       ║
 ║|      │             │ you │            │      /║

@@ -10,7 +10,7 @@ const PHASES: [u64; 3] = [0, 7, 30];
 
 fn paint(mode: &str, target: &str, width: usize, height: usize, phase: u64, extra: &[&str]) -> String {
     let out = Command::new(env!("CARGO_BIN_EXE_tunnel"))
-        .args(["paint", "--mode", mode, "--local-port", "8080", "--remote-port", "3000", "--host-name", "co2", "--here", "ozone", "--ssh-host", "ari@co2"])
+        .args(["paint", "--mode", mode, "--local-port", "8080", "--remote-port", "3000", "--host-name", "server", "--here", "laptop", "--ssh-host", "user@example.invalid"])
         .args(["--target", target, "--width", &width.to_string(), "--height", &height.to_string(), "--phase", &phase.to_string()])
         .args(extra)
         .output()

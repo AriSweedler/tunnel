@@ -17,8 +17,8 @@ fn tunnel(dir: &PathBuf, mode: &str, target: &str, stub_mode: &str) -> Command {
     let stubs = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/stubs");
     let mut command = Command::new(env!("CARGO_BIN_EXE_tunnel"));
     command
-        .args(["open", "--mode", mode, "--local-port", "8080", "--remote-port", "3000", "--host-name", "co2", "--here", "ozone"])
-        .args(["--ssh-host", "ari@co2", "--target", target, "--execute"])
+        .args(["open", "--mode", mode, "--local-port", "8080", "--remote-port", "3000", "--host-name", "server", "--here", "laptop"])
+        .args(["--ssh-host", "user@example.invalid", "--target", target, "--execute"])
         .env("PATH", format!("{}:/usr/bin:/bin", stubs.display()))
         .env("STUB_DIR", dir)
         .env("STUB_MODE", stub_mode)
@@ -50,7 +50,7 @@ fn argv_for_l_and_r() {
         let dir = stub_dir(&format!("argv-{mode}"));
         let mut child = tunnel(&dir, mode, target, "hold").stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
         let argv = wait_for(&dir.join("argv"));
-        assert_eq!(argv, format!("-o BatchMode=yes -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 {forward} ari@co2"));
+        assert_eq!(argv, format!("-o BatchMode=yes -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 {forward} user@example.invalid"));
         unsafe { libc::kill(child.id() as i32, libc::SIGTERM) };
         child.wait().unwrap();
     }

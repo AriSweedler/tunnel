@@ -1,10 +1,10 @@
 ╔══════════════════════════════════════════════════════════════════════════════╗
 ║/╭──────────────────────────────────────────────────────────────────────────╮|║
-║/│ forwarding localhost:3000 on co2 ──▶ 10.0.0.5:8080 from ozone            │|║
+║/│ forwarding localhost:3000 on server ──▶ 10.0.0.5:8080 from laptop        │|║
 ║ │                                                                          │ ║
-║ │ # run on ozone: opens this tunnel without the script (Ctrl-C closes it)  │ ║
+║ │ # run on laptop: opens this tunnel without the script (Ctrl-C closes it) │ ║
 ║ │ ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \           │ ║
-║ │   -R 127.0.0.1:3000:10.0.0.5:8080 ari@co2                                │ ║
+║ │   -R 127.0.0.1:3000:10.0.0.5:8080 user@example.invalid                   │ ║
 ║ ╰──────────────────────────────────────────────────────────────────────────╯ ║
 ║/                                                                             ║
 ║/                             10.0.0.5 · target                               ║
@@ -12,13 +12,13 @@
 ║|                     │         [10.0.0.5:8080]        │                      ║
 ║|                     ╰────────────────┼───────────────╯                      ║
 ║|                                      ▲                                      ║
-║|                                      │  ozone · this machine                ║
+║|                                      │  laptop · this machine               ║
 ║|                     ╭────────────────┼───────────────╮                      ║
 ║|                     │               ssh              │                      ║
 ║|                     ╰────────────────╪───────────────╯                     /║
 ║|                                      ▲                                     /║
 ║                                       ║  ⠋                                  /║
-║                                       ║  co2 · remote host                   ║
+║                                       ║  server · remote host                ║
 ║                      ╭────────────────╪───────────────╮                      ║
 ║                      │        [localhost:3000]        │                      ║
 ╚════════ ⏎ or click: copy the command · q or Ctrl-C ends the preview ═════════╝

@@ -182,9 +182,9 @@ mod tests {
             local_port: 8080,
             remote_port: 3000,
             target: target.into(),
-            here: "ozone".into(),
-            host: "co2".into(),
-            ssh_host: "ari@co2.example".into(),
+            here: "laptop".into(),
+            host: "server".into(),
+            ssh_host: "user@example.invalid".into(),
         }
     }
 
@@ -206,7 +206,7 @@ mod tests {
         let lines = plain(&command_lines(&tunnel(Mode::L, "localhost"), 44, false, CommandStyle::Plain));
         assert_eq!(
             lines,
-            vec!["ssh -N -o ExitOnForwardFailure=yes \\", "  -o ServerAliveInterval=30 \\", "  -L 127.0.0.1:8080:localhost:3000 \\", "  ari@co2.example"]
+            vec!["ssh -N -o ExitOnForwardFailure=yes \\", "  -o ServerAliveInterval=30 \\", "  -L 127.0.0.1:8080:localhost:3000 \\", "  user@example.invalid"]
         );
     }
 
@@ -221,7 +221,7 @@ mod tests {
         };
         assert_eq!(style_of("8080").fg, Some(C_LISTEN));
         assert_eq!(style_of("localhost:3000").fg, Some(C_ANSWER));
-        assert_eq!(style_of("ari@co2").fg, Some(C_HOST));
+        assert_eq!(style_of("user@example.invalid").fg, Some(C_HOST));
         assert_eq!(style_of("-L").fg, Some(C_TUNNEL));
         assert_eq!(style_of("-N").fg, Some(C_COMMAND));
         assert_eq!(style_of("ServerAlive").fg, Some(C_COMMAND));
@@ -243,7 +243,7 @@ mod tests {
     fn wrap_breaks_at_spaces_and_cuts_long_words() {
         let row = cells("127.0.0.1:8080:10.0.0.5:3000 \\", PLAIN);
         assert_eq!(plain(&wrap(&row, 26)), vec!["127.0.0.1:8080:10.0.0.5:30", "00 \\"]);
-        let row = cells("ozone:8080 ──▶ co2:10.0.0.5:3000", PLAIN);
-        assert_eq!(plain(&wrap(&row, 26)), vec!["ozone:8080 ──▶", "co2:10.0.0.5:3000"]);
+        let row = cells("laptop:8080 ──▶ server:10.0.0.5:3000", PLAIN);
+        assert_eq!(plain(&wrap(&row, 26)), vec!["laptop:8080 ──▶", "server:10.0.0.5:3000"]);
     }
 }

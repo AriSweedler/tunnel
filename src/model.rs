@@ -101,9 +101,9 @@ mod tests {
             local_port: 8080,
             remote_port: 3000,
             target: target.into(),
-            here: "ozone".into(),
-            host: "co2".into(),
-            ssh_host: "ari@co2".into(),
+            here: "laptop".into(),
+            host: "server".into(),
+            ssh_host: "user@example.invalid".into(),
         }
     }
 
@@ -111,7 +111,7 @@ mod tests {
     fn argv_for_l() {
         assert_eq!(
             tunnel(Mode::L, "localhost").command_line(),
-            "ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 127.0.0.1:8080:localhost:3000 ari@co2"
+            "ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 127.0.0.1:8080:localhost:3000 user@example.invalid"
         );
     }
 

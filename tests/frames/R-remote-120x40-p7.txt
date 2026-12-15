@@ -9,25 +9,25 @@
 ║ ///     ///     ///      ///       //--                                  \      \\\|     |||     |||     ||     |||  ║
 ║///     ///     ///     ///      ////                                              |||     |||     |||    |||     ||  ║
 ║//╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮| ║
-║//│ forwarding localhost:3000 on co2 ──▶ 10.0.0.5:8080 from ozone                                                  │| ║
+║//│ forwarding localhost:3000 on server ──▶ 10.0.0.5:8080 from laptop                                              │| ║
 ║/ │                                                                                                                │||║
-║  │ # run on ozone: opens this tunnel without the script (Ctrl-C closes it)                                        │||║
-║  │ ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -R 127.0.0.1:3000:10.0.0.5:8080 ari@co2           │||║
+║  │ # run on laptop: opens this tunnel without the script (Ctrl-C closes it)                                       │||║
+║  │ ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -R 127.0.0.1:3000:10.0.0.5:8080 \                 │||║
+║  │   user@example.invalid                                                                                         │||║
 ║  ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯||║
 ║                                                                                                                    ||║
-║         10.0.0.5 · target                      ozone · this machine                       co2 · remote host        ||║
+║         10.0.0.5 · target                     laptop · this machine                      server · remote host      ||║
 ║  ╭──────────────────────────────╮        ╭──────────────────────────────╮          ╭──────────────────────────────╮||║
 ║  │                              │        │                              │          │            ╭─────╮           │||║
-║  │                              │        │                              │          │            │ you │           │||║
+║  │                              │        │                              │          │            │ you │           │//║
 ║  │                              │        │                              │          │            ╰──┬──╯           │//║
 ║  │                              │        │                              │          │               ▼              │//║
 ║  │       [10.0.0.5:8080] ◀──────┼────────┼──────────── ssh ◀════════════╪══════════╪═◆════ [localhost:3000]       │//║
-║  ╰──────────────────────────────╯        ╰──────────────────────────────╯    ⠹     ╰──────────────────────────────╯//║
+║  ╰──────────────────────────────╯        ╰──────────────────────────────╯    ⠹     ╰──────────────────────────────╯/ ║
 ║                                                                                                                    / ║
-║   key                                                                                                              / ║
-║   ██ you                    ██ the port you hit       ██ the ssh tunnel         ██ ozone (this machine)              ║
-║   ██ co2 (remote host)      ██ where it comes out     ██ notes                                                       ║
-║     ||     |||    |||     |||                                                          ///     ///     ///     ///   ║
+║   key                                                                                                                ║
+║   ██ you                     ██ the port you hit        ██ the ssh tunnel          ██ laptop (this machine)          ║
+║   ██ server (remote host)    ██ where it comes out      ██ notes                                                     ║
 ║|    |||     ||     |||     |||     \\                                                ///      ///     ///     ///    ║
 ║|     |||     ||     |||     |||      \\\                                 --        ///      ////     ///     ///     ║
 ║||     |||    |||     |||      |\\      \\\\         \\\\\--------------         -///       ///      ///     ///     /║

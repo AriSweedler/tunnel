@@ -8,14 +8,14 @@
 ║    ///     ///     ///      ////        ------                 \\\\\\        \\\      |||     |||     |||     |||    ║
 ║   ///     ///     ///      ///       ----                                      \\\     |||     |||     |||     ||    ║
 ║  ///     //      //╭────────────────────────────────────────────────────────────────────────────╮||     |||    |||   ║
-║ ///     //     /// │ forwarding localhost:3000 on co2 ──▶ localhost:8080 from ozone             │|||     ||     |||  ║
+║ ///     //     /// │ forwarding localhost:3000 on server ──▶ localhost:8080 from laptop         │|||     ||     |||  ║
 ║///     ///    ///  │                                                                            │ |||    |||    |||  ║
-║//     ///     //   │ # run on ozone: opens this tunnel without the script (Ctrl-C closes it)    │ |||     ||     ||  ║
+║//     ///     //   │ # run on laptop: opens this tunnel without the script (Ctrl-C closes it)   │ |||     ||     ||  ║
 ║//    ///     //    │ ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \             │  |||    |||    ||| ║
-║/     //     ///    │   -R 127.0.0.1:3000:localhost:8080 ari@co2                                 │  |||     ||     || ║
+║/     //     ///    │   -R 127.0.0.1:3000:localhost:8080 user@example.invalid                    │  |||     ||     || ║
 ║/    ///    ///     ╰────────────────────────────────────────────────────────────────────────────╯   ||     ||     || ║
 ║     //     ///    /                                                                                 |||    |||    |||║
-║     //     //     /       ozone · this machine                         co2 · remote host            |||    |||    |||║
+║     //     //     /      laptop · this machine                        server · remote host          |||    |||    |||║
 ║    ///    ///    //╭────────────────────────────────╮          ╭────────────────────────────────╮   |||    |||    |||║
 ║    |||    |||    ||│                                │          │             ╭─────╮            │   |||    |||    |||║
 ║    ||     ||     ||│                                │          │             │ you │            │   ||     ||     || ║
@@ -25,9 +25,9 @@
 ║    |||    |||    ||╰────────────────────────────────╯    ⠋     ╰────────────────────────────────╯ ///     //     //  ║
 ║    |||    |||     |                                                                               //     ///    ///  ║
 ║     ||     ||     | key                                                                          ///    ///     //   ║
-║|    |||    |||      ██ you                    ██ the port you hit                                //     //     ///   ║
-║|     ||     ||      ██ the ssh tunnel         ██ ozone (this machine)                            /     //     ///    ║
-║|     |||    |||     ██ co2 (remote host)      ██ where it comes out                                   //     ///     ║
+║|    |||    |||      ██ you                     ██ the port you hit                               //     //     ///   ║
+║|     ||     ||      ██ the ssh tunnel          ██ laptop (this machine)                          /     //     ///    ║
+║|     |||    |||     ██ server (remote host)    ██ where it comes out                                  //     ///     ║
 ║||     ||     |||    ██ notes                                                                         //     ///     /║
 ║|||    |||     |||     |||     |||      \\\                                       ////      ///     ///     ///     //║
 ║ ||     |||     |||     |||     \\\\      \\\\           \---------            ---/       ///      ///     ///     ///║

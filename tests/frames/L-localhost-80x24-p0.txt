@@ -1,13 +1,13 @@
 ╔══════════════════════════════════════════════════════════════════════════════╗
 ║/╭──────────────────────────────────────────────────────────────────────────╮|║
-║ │ forwarding localhost:8080 on ozone ──▶ localhost:3000 from co2           │ ║
+║ │ forwarding localhost:8080 on laptop ──▶ localhost:3000 from server       │ ║
 ║ │                                                                          │ ║
-║ │ # run on ozone: opens this tunnel without the script (Ctrl-C closes it)  │ ║
+║ │ # run on laptop: opens this tunnel without the script (Ctrl-C closes it) │ ║
 ║ │ ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \           │ ║
-║/│   -L 127.0.0.1:8080:localhost:3000 ari@co2                               │ ║
+║/│   -L 127.0.0.1:8080:localhost:3000 user@example.invalid                  │ ║
 ║/╰──────────────────────────────────────────────────────────────────────────╯ ║
 ║/                                                                             ║
-║/      ozone · this machine                         co2 · remote host         ║
+║/      laptop · this machine                      server · remote host        ║
 ║/╭───────────────────────────────╮          ╭───────────────────────────────╮ ║
 ║|│            ╭─────╮            │          │                               │ ║
 ║ │            │ you │            │          │                               │ ║
@@ -17,8 +17,8 @@
 ║|╰───────────────────────────────╯    ⠋     ╰───────────────────────────────╯ ║
 ║|                                                                             ║
 ║| key                                                                         ║
-║| ██ you                    ██ the port you hit                              /║
-║| ██ the ssh tunnel         ██ ozone (this machine)                          /║
-║  ██ co2 (remote host)      ██ where it comes out                            /║
+║| ██ you                     ██ the port you hit                             /║
+║| ██ the ssh tunnel          ██ laptop (this machine)                        /║
+║  ██ server (remote host)    ██ where it comes out                           /║
 ║  ██ notes                                                                    ║
 ╚════════ ⏎ or click: copy the command · q or Ctrl-C ends the preview ═════════╝

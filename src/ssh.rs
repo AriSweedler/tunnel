@@ -125,13 +125,13 @@ mod tests {
             local_port: 8080,
             remote_port: 3000,
             target: "10.0.0.5".into(),
-            here: "ozone".into(),
-            host: "co2".into(),
-            ssh_host: "ari@co2".into(),
+            here: "laptop".into(),
+            host: "server".into(),
+            ssh_host: "user@example.invalid".into(),
         };
         assert_eq!(
             spawn_argv(&t).join(" "),
-            "ssh -o BatchMode=yes -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -R 127.0.0.1:3000:10.0.0.5:8080 ari@co2"
+            "ssh -o BatchMode=yes -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -R 127.0.0.1:3000:10.0.0.5:8080 user@example.invalid"
         );
     }
 }

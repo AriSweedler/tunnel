@@ -1,13 +1,13 @@
 ╔══════════════════════════════════════════════════════════════════════════════╗
 ║/╭──────────────────────────────────────────────────────────────────────────╮|║
-║/│ forwarding localhost:8080 on ozone ──▶ 10.0.0.5:3000 from co2            │|║
+║/│ forwarding localhost:8080 on laptop ──▶ 10.0.0.5:3000 from server        │|║
 ║ │                                                                          │ ║
-║ │ # run on ozone: opens this tunnel without the script (Ctrl-C closes it)  │ ║
+║ │ # run on laptop: opens this tunnel without the script (Ctrl-C closes it) │ ║
 ║ │ ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \           │ ║
-║ │   -L 127.0.0.1:8080:10.0.0.5:3000 ari@co2                                │ ║
+║ │   -L 127.0.0.1:8080:10.0.0.5:3000 user@example.invalid                   │ ║
 ║ ╰──────────────────────────────────────────────────────────────────────────╯ ║
 ║/                                                                             ║
-║/                            ozone · this machine                             ║
+║/                           laptop · this machine                             ║
 ║/                     ╭────────────────────────────────╮                      ║
 ║|                     │             ╭─────╮            │                      ║
 ║|                     │             │ you │            │                      ║
@@ -17,7 +17,7 @@
 ║|                     ╰────────────────╪───────────────╯                      ║
 ║|                                      ║                                     /║
 ║|                                      ║  ⠋                                  /║
-║                                       ▼  co2 · remote host                  /║
+║                                       ▼  server · remote host               /║
 ║                      ╭────────────────╪───────────────╮                      ║
 ║                      │              sshd              │                      ║
 ║                      ╰────────────────┼───────────────╯                      ║
