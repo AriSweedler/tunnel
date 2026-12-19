@@ -66,8 +66,9 @@ background.
 
 | role | color | where |
 |---|---|---|
-| you | 226 | the client box and its arrow |
-| the port you hit | 27 | the listening label; the summary's from-port; the command's listen port |
+| you: where ssh runs | 226 | ` · you` after this machine's title, always here: the ssh command runs here |
+| clients | 196 | the clients box over the listening label, and its arrow |
+| the port clients hit | 27 | the listening label; the summary's from-port; the command's listen port |
 | the ssh tunnel | 201 | the tunnel, the spinner, `forwarding`, `──▶`; the command's `-L`/`-R` |
 | here (this machine) | 45 | its box, title and name |
 | host (remote host) | 82 | its box, title and name; the command's host |
@@ -79,7 +80,7 @@ background.
 | the card border | 52 52 58 94 94 94 130 136 137 136 130 94 94 94 58 52 | 3 cells a color, clockwise |
 | the vortex | 52 52 94 94 94 130 130 136 137 173 137 130 94 | along a lit arm, trailing to leading |
 
-The key lists the first seven, in that order, in 1 to 4 columns as the width allows; no white
+The key lists the first eight, in that order, in 1 to 4 columns as the width allows; no white
 and no packet entry.
 
 ## Layout
@@ -100,19 +101,21 @@ and no packet entry.
   `HERE:X ──▶ HOST:Y` (a `localhost:` dropped). With a third machine as the target, the far
   end of ssh is a hop: `forwarding localhost:X on HERE ──▶ through HOST ──▶ TARGET:Y` when it
   fits, else `HERE:X ──▶ HOST ──▶ TARGET:Y`.
-- **The chain.** -L: here (listens, holds "you") ═ host; with a target other than `localhost`,
-  `127.0.0.1` or `::1`, a third box: here ═ host (`sshd`) ─ target. -R: here ═ host (listens,
-  holds "you"); with a target: target ─ here (`ssh`) ═ host. `═` is the tunnel, `─` a machine's
+- **The chain.** Here's title is `HERE · you` (the name in 45, ` · you` in 226); the other
+  titles are `HOST · remote host` and `TARGET · target`. -L: here (listens, holds "clients") ═
+  host; with a target other than `localhost`, `127.0.0.1` or `::1`, a third box: here ═ host
+  (`sshd`) ─ target. -R: here ═ host (listens, holds "clients"); with a target: target ─ here
+  (`ssh`) ═ host. `═` is the tunnel, `─` a machine's
   own connection onward, in that machine's color.
 - **Side by side** when each box's inside, `(width − gaps − 2n) / n` capped at 32, holds the
   longest title and the longest label plus 6; gaps are 10 beside the tunnel, 8 beside a hop.
-  Titles centered over their boxes, labels centered in them, "you" above its label with `▼`,
+  Titles centered over their boxes, labels centered in them, "clients" above its label with `▼`,
   the one route row through the labels with `▶` or `◀` at its head, the spinner under the
   tunnel's gap.
 - **Stacked** otherwise: boxes 32 wide inside (or the width less 2, or the longest), the route
   down the column through every label's middle (`║` tunnel, `│` hop, `▼`/`▲` heads), each next
   box's title on the connector's last row, the spinner beside the tunnel, the whole centered;
-  -R draws "you" below its label with `▲`.
+  -R draws "clients" below its label with `▲`.
 - **Every row** is cut to the screen's width, and a frame has no more rows than the screen.
 
 ## Timing

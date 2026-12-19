@@ -3,7 +3,7 @@
 
 use super::cell::{fg, fit, strong, Cell, Lines, Row, Style, PLAIN};
 use super::info_box::info_box;
-use super::{CommandStyle, C_ANSWER, C_HERE, C_HOST, C_LISTEN, C_NOTE, C_PACKET, C_TUNNEL, C_YOU, FLOW, SPIN, SPINNER_SLOWDOWN};
+use super::{CommandStyle, C_ANSWER, C_CLIENTS, C_HERE, C_HOST, C_LISTEN, C_NOTE, C_PACKET, C_TUNNEL, C_YOU, FLOW, SPIN, SPINNER_SLOWDOWN};
 use crate::model::{Mode, Tunnel};
 
 /// A machine box's widest inside: two boxes and the gap then fill 80 columns.
@@ -12,10 +12,12 @@ pub const MAX_INNER: i64 = 32;
 pub const GAP: i64 = 10;
 /// The same between a machine and the target it connects onward to.
 pub const HOP_GAP: i64 = 8;
-const FIGURE_DOWN: [&str; 3] = ["╭─────╮", "│ you │", "╰──┬──╯"];
-const FIGURE_UP: [&str; 3] = ["╭──┴──╮", "│ you │", "╰─────╯"];
+const FIGURE_DOWN: [&str; 3] = ["╭─────────╮", "│ clients │", "╰────┬────╯"];
+const FIGURE_UP: [&str; 3] = ["╭────┴────╮", "│ clients │", "╰─────────╯"];
 /// Cells from a figure line's first cell to its middle, where the arrow is.
-const FIGURE_HALF: i64 = 3;
+const FIGURE_HALF: i64 = 5;
+/// The title's mark on the machine where the ssh command runs.
+const YOU: &str = " · you";
 const PACKET: char = '◆';
 /// Frames between one packet's arrival and the next one's departure.
 pub const PACKET_PAUSE: i64 = 2;
@@ -36,7 +38,16 @@ struct Machine {
     color: u8,
     label: String,
     label_color: u8,
+    /// Listens: the clients' box stands over its label.
+    clients: bool,
+    /// Runs ssh: its title ends in " · you".
     you: bool,
+}
+
+impl Machine {
+    fn title_len(&self) -> i64 {
+        (self.title.chars().count() + if self.you { YOU.chars().count() } else { 0 }) as i64
+    }
 }
 
 /// What the diagram draws besides the tunnel: the box's look.
@@ -55,7 +66,7 @@ pub fn draw(t: &Tunnel, width: i64, look: &Look, packet_at: Option<i64>) -> (Vec
     let (machines, conns) = chain(t, &listen, &answer);
     let n = machines.len() as i64;
     let len = |s: &str| s.chars().count() as i64;
-    let longest = machines.iter().map(|m| (len(&m.label) + 6).max(len(&m.title))).max().unwrap_or(0);
+    let longest = machines.iter().map(|m| (len(&m.label) + 6).max(m.title_len()).max(if m.clients { len(FIGURE_DOWN[0]) + 2 } else { 0 })).max().unwrap_or(0);
     let gaps: i64 = conns.iter().map(|c| gap_of(*c)).sum();
     let wide = ((width - gaps - 2 * n) / n).min(MAX_INNER);
     let mut p = Painter {
@@ -88,8 +99,12 @@ fn gap_of(c: Conn) -> i64 {
 /// The machines in order, left to right (top to bottom), and what joins each to the next. A
 /// third box stands in when the target is not this end's own localhost.
 fn chain(t: &Tunnel, listen: &str, answer: &str) -> (Vec<Machine>, Vec<Conn>) {
-    let m = |title: String, color: u8, label: &str, label_color: u8, you: bool| Machine { title, color, label: label.to_string(), label_color, you };
-    let here = format!("{} · this machine", t.here);
+    let m = |title: String, color: u8, label: &str, label_color: u8, clients: bool| {
+        // only this machine wears its color, and it is where ssh runs
+        let you = color == C_HERE;
+        Machine { title, color, label: label.to_string(), label_color, clients, you }
+    };
+    let here = t.here.clone();
     let host = format!("{} · remote host", t.host);
     let target = format!("{} · target", t.target);
     let local = t.target_is_local();
@@ -191,7 +206,16 @@ impl Painter {
     fn figure_row(&mut self, line: usize, mid: i64, up: bool) {
         self.fill_to(mid - FIGURE_HALF);
         let fig = if up { FIGURE_UP } else { FIGURE_DOWN };
-        self.seg(strong(C_YOU), fig[line]);
+        self.seg(strong(C_CLIENTS), fig[line]);
+    }
+
+    /// Machine b's title in its color, " · you" in yours when it runs ssh.
+    fn title(&mut self, b: usize) {
+        let (title, color, you) = (self.machines[b].title.clone(), self.machines[b].color, self.machines[b].you);
+        self.seg(strong(color), &title);
+        if you {
+            self.seg(strong(C_YOU), YOU);
+        }
     }
 
     fn info_box(&mut self, t: &Tunnel, look: &Look, width: i64) {
@@ -212,9 +236,8 @@ impl Painter {
         self.endline();
 
         for (b, &c) in col.iter().enumerate() {
-            let (title, color) = (self.machines[b].title.clone(), self.machines[b].color);
-            self.fill_to(c + (inner + 2 - len(&title)) / 2);
-            self.seg(strong(color), &title);
+            self.fill_to(c + (inner + 2 - self.machines[b].title_len()) / 2);
+            self.title(b);
         }
         self.endline();
         for (b, &c) in col.iter().enumerate() {
@@ -233,13 +256,13 @@ impl Painter {
                 let color = fg(self.machines[b].color);
                 self.fill_to(col[b]);
                 self.seg(color, "│");
-                if self.machines[b].you {
+                if self.machines[b].clients {
                     let head = lab_at[b] + len(&self.machines[b].label) / 2;
                     if i < FIGURE_DOWN.len() {
                         self.figure_row(i, head, false);
                     } else {
                         self.fill_to(head);
-                        self.seg(strong(C_YOU), "▼");
+                        self.seg(strong(C_CLIENTS), "▼");
                     }
                 }
                 self.fill_to(col[b] + inner + 1);
@@ -311,13 +334,12 @@ impl Painter {
         let first = self.lines.rows.len();
         self.tidx = 0;
         let label = spinner(look.phase).to_string();
-        let title = self.machines[0].title.clone();
-        self.fill_to((inner + 2 - len(&title)) / 2);
-        self.seg(strong(self.machines[0].color), &title);
+        self.fill_to((inner + 2 - self.machines[0].title_len()) / 2);
+        self.title(0);
         self.endline();
         for b in 0..n {
             let color = fg(self.machines[b].color);
-            let you = self.machines[b].you;
+            let clients = self.machines[b].clients;
             self.seg(color, "╭");
             if b > 0 {
                 self.rep(color, tc - 1, '─');
@@ -333,7 +355,7 @@ impl Painter {
                 p.seg(color, "│");
                 p.endline();
             };
-            if you && self.mode == Mode::L {
+            if clients && self.mode == Mode::L {
                 for i in 0..FIGURE_DOWN.len() {
                     self.seg(color, "│");
                     self.figure_row(i, tc, false);
@@ -341,7 +363,7 @@ impl Painter {
                 }
                 self.seg(color, "│");
                 self.fill_to(tc);
-                self.seg(strong(C_YOU), "▼");
+                self.seg(strong(C_CLIENTS), "▼");
                 wall(self);
             }
             let (lab, lab_color) = (self.machines[b].label.clone(), self.machines[b].label_color);
@@ -349,10 +371,10 @@ impl Painter {
             self.fill_to(tc - len(&lab) / 2);
             self.seg(strong(lab_color), &lab);
             wall(self);
-            if you && self.mode == Mode::R {
+            if clients && self.mode == Mode::R {
                 self.seg(color, "│");
                 self.fill_to(tc);
-                self.seg(strong(C_YOU), "▲");
+                self.seg(strong(C_CLIENTS), "▲");
                 wall(self);
                 for i in 0..FIGURE_UP.len() {
                     self.seg(color, "│");
@@ -387,8 +409,7 @@ impl Painter {
                     }
                     if i + 1 == glyphs.len() {
                         self.pad(2);
-                        let (next_title, next_color) = (self.machines[b + 1].title.clone(), self.machines[b + 1].color);
-                        self.seg(strong(next_color), &next_title);
+                        self.title(b + 1);
                     }
                     self.endline();
                 }
@@ -407,9 +428,10 @@ impl Painter {
     }
 
     fn key(&mut self, t: &Tunnel, width: i64) {
-        let entries: [(u8, String); 7] = [
-            (C_YOU, "you".into()),
-            (C_LISTEN, "the port you hit".into()),
+        let entries: [(u8, String); 8] = [
+            (C_YOU, "you: where ssh runs".into()),
+            (C_CLIENTS, "clients".into()),
+            (C_LISTEN, "the port clients hit".into()),
             (C_TUNNEL, "the ssh tunnel".into()),
             (C_HERE, format!("{} (this machine)", t.here)),
             (C_HOST, format!("{} (remote host)", t.host)),

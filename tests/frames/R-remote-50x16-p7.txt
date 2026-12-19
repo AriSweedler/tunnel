@@ -1,14 +1,14 @@
 ╔════════════════════════════════════════════════╗
 ║ ╭────────────────────────────────────────────╮ ║
-║/│ server:3000 ──▶ laptop ──▶ 10.0.0.5:8080   │ ║
-║/│                                            │ ║
-║ │ # run on laptop: opens this tunnel withou… │ ║
-║ │ ssh -N -o ExitOnForwardFailure=yes \       │ ║
-║ │   -o ServerAliveInterval=30 \              │ ║
-║ │   -R 127.0.0.1:3000:10.0.0.5:8080 \        │ ║
-║ │   user@example.invalid                     │ ║
-║ ╰────────────────────────────────────────────╯ ║
-║                                                ║
+║/│ server:3000 ──▶ laptop ──▶ 10.0.0.5:8080   │|║
+║/│                                            │|║
+║ │ # run on laptop: opens this tunnel withou… │|║
+║ │ ssh -N -o ExitOnForwardFailure=yes \       │|║
+║ │   -o ServerAliveInterval=30 \              │|║
+║ │   -R 127.0.0.1:3000:10.0.0.5:8080 \        │|║
+║ │   user@example.invalid                     │|║
+║ ╰────────────────────────────────────────────╯/║
+║                                               /║
 ║               10.0.0.5 · target                ║
 ║       ╭────────────────────────────────╮       ║
 ║       │         [10.0.0.5:8080]        │       ║

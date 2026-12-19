@@ -9,8 +9,8 @@
 ║|│   user@example.invalid                     │ ║
 ║ ╰────────────────────────────────────────────╯ ║
 ║                                                ║
-║|            laptop · this machine              ║
+║|                 laptop · you                  ║
 ║|      ╭────────────────────────────────╮       ║
-║|      │             ╭─────╮            │      /║
-║|      │             │ you │            │      /║
+║|      │           ╭─────────╮          │      /║
+║|      │           │ clients │          │      /║
  click: copy the command · q or Ctrl-C ends the pr

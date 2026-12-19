@@ -11,7 +11,10 @@ use crate::model::Tunnel;
 pub use cell::{render_ansi, render_plain, Row};
 
 // 256-color foregrounds, one per role; every one is named in the key.
+/// You: the machine where the ssh command runs.
 pub const C_YOU: u8 = 226;
+/// The clients that hit the listening port.
+pub const C_CLIENTS: u8 = 196;
 pub const C_HERE: u8 = 45;
 pub const C_TUNNEL: u8 = 201;
 pub const C_HOST: u8 = 82;
