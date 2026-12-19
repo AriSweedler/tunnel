@@ -1,6 +1,6 @@
 ╔════════════════════════════════════════════════╗
 ║ ╭────────────────────────────────────────────╮ ║
-║ │ server:3000 ──▶ laptop:10.0.0.5:8080       │ ║
+║ │ server:3000 ──▶ laptop ──▶ 10.0.0.5:8080   │ ║
 ║/│                                            │ ║
 ║/│ # run on laptop: opens this tunnel withou… │ ║
 ║/│ ssh -N -o ExitOnForwardFailure=yes \       │ ║

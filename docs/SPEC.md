@@ -97,7 +97,9 @@ and no packet entry.
   `╭─╮ │ ╰─╯` in 137, one blank column of padding each side. Inside: the summary, a blank line,
   the comment cut to fit with `…`, the command. The summary is `forwarding localhost:X on HERE
   ──▶ TARGET:Y from HOST` (for `-R` the host listens and here answers) when it fits, else
-  `HERE:X ──▶ HOST:TARGET:Y` (a `localhost:` dropped).
+  `HERE:X ──▶ HOST:Y` (a `localhost:` dropped). With a third machine as the target, the far
+  end of ssh is a hop: `forwarding localhost:X on HERE ──▶ through HOST ──▶ TARGET:Y` when it
+  fits, else `HERE:X ──▶ HOST ──▶ TARGET:Y`.
 - **The chain.** -L: here (listens, holds "you") ═ host; with a target other than `localhost`,
   `127.0.0.1` or `::1`, a third box: here ═ host (`sshd`) ─ target. -R: here ═ host (listens,
   holds "you"); with a target: target ─ here (`ssh`) ═ host. `═` is the tunnel, `─` a machine's
@@ -250,6 +252,5 @@ Set aside, and why:
 - **The command is colored** by the key; `k` toggles it in a preview.
 - **The clipboard program is capped at 2 s**, and its failure falls through to the next way to
   copy, logged after the preview ends.
-- Kept as the prototype has them: the short summary prints a non-local target as
-  `HOST:TARGET:Y`; a footer wider than the card (under ~62 columns) covers the bottom edge's
+- Kept as the prototype has them: a footer wider than the card (under ~62 columns) covers the bottom edge's
   corners; a stacked diagram taller than the card is cut at the bottom (80x24 with three boxes).

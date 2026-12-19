@@ -9,7 +9,7 @@
 ║   ///     ///     ///      ///       ----                                      \\\     |||     |||     |||     ||    ║
 ║  ///     //      ///     ///      ///                                           \||     |||     |||     |||    |||   ║
 ║ /╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  ║
-║//│ forwarding localhost:3000 on server ──▶ 10.0.0.5:8080 from laptop                                              │  ║
+║//│ forwarding localhost:3000 on server ──▶ through laptop ──▶ 10.0.0.5:8080                                       │  ║
 ║//│                                                                                                                │  ║
 ║//│ # run on laptop: opens this tunnel without the script (Ctrl-C closes it)                                       │| ║
 ║/ │ ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -R 127.0.0.1:3000:10.0.0.5:8080 \                 │| ║

@@ -38,7 +38,30 @@ pub fn header(t: &Tunnel, width: i64) -> Row {
     };
     let len = |s: &str| s.chars().count() as i64;
     let mut l = Lines::default();
-    if len(&from) + len(on_from) + len(&to) + len(on_to) + 26 <= width {
+    // A third machine is the target: the far end of ssh is a hop the traffic goes through, so it
+    // is named as one, not as where the traffic comes "from".
+    let hop = !t.target_is_local();
+    let long = if hop { 33 } else { 26 };
+    if hop && len(&from) + len(on_from) + len(&to) + len(on_to) + long <= width {
+        l.seg(strong(C_TUNNEL), "forwarding ");
+        l.seg(strong(C_LISTEN), &from);
+        l.seg(PLAIN, " on ");
+        l.seg(strong(c_from), on_from);
+        l.seg(PLAIN, " ");
+        l.seg(strong(C_TUNNEL), "──▶");
+        l.seg(PLAIN, " through ");
+        l.seg(strong(c_to), on_to);
+        l.seg(PLAIN, " ");
+        l.seg(strong(C_TUNNEL), "──▶");
+        l.seg(strong(C_ANSWER), &format!(" {to}"));
+    } else if hop {
+        l.seg(strong(c_from), on_from);
+        l.seg(strong(C_LISTEN), &format!(":{}", from.strip_prefix("localhost:").unwrap_or(&from)));
+        l.seg(strong(C_TUNNEL), " ──▶ ");
+        l.seg(strong(c_to), on_to);
+        l.seg(strong(C_TUNNEL), " ──▶ ");
+        l.seg(strong(C_ANSWER), &to);
+    } else if len(&from) + len(on_from) + len(&to) + len(on_to) + long <= width {
         l.seg(strong(C_TUNNEL), "forwarding ");
         l.seg(strong(C_LISTEN), &from);
         l.seg(PLAIN, " on ");
